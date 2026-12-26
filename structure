@@ -1,0 +1,14 @@
+steam-exporter/
+│
+├── src/
+│   ├── main.rs
+│   ├── steam/
+│   ├── reviews/
+│   └── exporter/
+│
+├── exports/
+│
+├── Cargo.toml
+├── Cargo.lock
+├── .gitignore
+└── README.md
