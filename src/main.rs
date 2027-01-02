@@ -1,3 +1,4 @@
+use std::fs;
 use reqwest::blocking::Client;
 use quick_xml::Reader;
 use quick_xml::events::Event;
@@ -38,9 +39,38 @@ fn main() {
             println!("Privacy: {}", profile.privacy);
         }
         Err(e) => {
-            println!("Error checking Steam profile: {}", e)
+            println!("Error checking Steam profile: {}", e);
+            return;
         }
     }
+
+    // Success when validating Steam profile
+    let url = format!("https://steamcommunity.com/profiles/{}/recommended/?xml=1", steam_id);
+    let client = match Client::builder().user_agent("SteamExporter/1.0").build() {
+        Ok(client) => client,
+        Err(e) => {
+            println!("Failed to create HTTP client: {}", e);
+            return;
+        }
+    };
+    let response = match client.get(&url).send() {
+        Ok(response) => response,
+        Err(e) => {
+            println!("Failed to retrieve Steam reviews: {}", e);
+            return;
+        }
+    };
+    let body = match response.text() {
+        Ok(body) => body,
+        Err(e) => {
+            println!("Failed to read Steam response: {}", e);
+            return;
+        }
+    };
+    match fs::write("output.txt", body) {
+        Ok(_) => println!("Successfully saved response to output.txt"),
+        Err(e) => println!("Failed to write output file: {}", e)
+    };
 }
 
 fn is_steam_id64(input: &str) -> bool {
@@ -73,7 +103,7 @@ fn check_steam_account(steam_id: &str) -> Result<SteamProfile, Box<dyn std::erro
 
     let body = response.text()?;
 
-    // println!("\nDEBUG - Steam XML Response:\n{}", body);
+    // println!("\nDEBUG - Steam XML Response for {}:\n{}", url, body);
 
     let mut reader = Reader::from_str(&body);
 
